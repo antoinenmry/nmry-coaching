@@ -10,6 +10,8 @@ import ChatAvatar from "@/components/ChatAvatar";
 import MetricsTab from "./MetricsTab";
 import ConversationList, { type ConversationRow, type ConversationSummary } from "./ConversationList";
 import UnreadSenders, { type UnreadSender } from "./UnreadSenders";
+import { MessageHits, SearchField, SearchIcon, isSearchable, useChatSearch, type SearchHit } from "./ChatSearch";
+import { foldText } from "@/lib/search";
 
 // Cache mémoire des conversations (par sportif) : réafficher instantanément au
 // retour sur l'onglet, puis revalider en arrière-plan. Vit le temps de la session.
@@ -529,7 +531,10 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
   //    instantanément (pas de spinner) puis on revalide en arrière-plan.
   const activeConvRef = useRef<string | null>(null);
   activeConvRef.current = convClientId;
+  // Conversation dont la version serveur est chargée (la recherche attend ce moment pour viser un message).
+  const [loadedConv, setLoadedConv] = useState<string | null>(null);
   const loadMessages = useCallback(async (clientId: string) => {
+    setLoadedConv(null);
     const cached = chatCache.get(clientId);
     if (cached) {
       setMessages(cached.messages);
@@ -558,7 +563,7 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
         chatCache.set(clientId, next);
       }
     } catch { /* silencieux */ }
-    if (activeConvRef.current === clientId) setChatLoading(false);
+    if (activeConvRef.current === clientId) { setChatLoading(false); setLoadedConv(clientId); }
   }, []);
 
   // Remonter : charge la page précédente (messages antérieurs au plus ancien affiché),
@@ -734,12 +739,61 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
       return;
     }
     isPrependingRef.current = false;
-    scroller.scrollTo({ top: Math.max(0, el.offsetTop - scroller.clientHeight / 2 + el.clientHeight / 2), behavior: "smooth" });
+    const top = Math.max(0, el.offsetTop - scroller.clientHeight / 2 + el.clientHeight / 2);
+    // Loin (message retrouvé par la recherche) : saut direct, un défilement animé serait trop long.
+    scroller.scrollTo({ top, behavior: Math.abs(top - scroller.scrollTop) > scroller.clientHeight * 3 ? "auto" : "smooth" });
     setFlashId(jumpTarget);
     setJumpTarget(null);
     const t = setTimeout(() => setFlashId(null), 1800);
     return () => clearTimeout(t);
   }, [jumpTarget, messages, hasMore, loadingMore, loadMore]);
+
+  // ── Recherche ──
+  // Coach : champ au-dessus de la liste (sportifs par nom + messages de tous ses sportifs).
+  // Tous : loupe dans l'en-tête de la conversation (messages de cette conversation).
+  const [listQuery, setListQuery] = useState("");
+  const listSearch = useChatSearch(isElevated ? listQuery : "");
+  const [convSearchOpen, setConvSearchOpen] = useState(false);
+  const [convQuery, setConvQuery] = useState("");
+  const convSearch = useChatSearch(convSearchOpen ? convQuery : "", isElevated ? convClientId : null);
+  const [searchJump, setSearchJump] = useState<SearchHit | null>(null);
+  const untilTriedRef = useRef<string | null>(null);
+  useEffect(() => { setConvSearchOpen(false); setConvQuery(""); }, [convClientId]);
+
+  // Charge d'un coup les messages entre le plus ancien affiché et le message trouvé.
+  const loadUntil = useCallback(async (clientId: string, fromIso: string) => {
+    const oldest = messages[0];
+    if (!oldest) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(
+        `/api/chat?clientId=${encodeURIComponent(clientId)}&before=${encodeURIComponent(oldest.createdAt)}&from=${encodeURIComponent(fromIso)}`,
+      );
+      if (res.ok && activeConvRef.current === clientId) {
+        const data = await res.json();
+        isPrependingRef.current = true;
+        setMessages(prev => [...(data.messages ?? []).filter((m: ChatMessage) => !prev.some(x => x.id === m.id)), ...prev]);
+        setHasMore(!!data.hasMore);
+      }
+    } catch { /* silencieux */ }
+    setLoadingMore(false);
+  }, [messages]);
+
+  function openSearchHit(hit: SearchHit) {
+    setConvSearchOpen(false);
+    untilTriedRef.current = null;
+    setSearchJump(hit);
+    if (isElevated && hit.clientId !== chatClientId) openConversation(hit.clientId);
+  }
+  useEffect(() => {
+    if (!searchJump) return;
+    if (searchJump.clientId !== convClientId) { if (!isElevated) setSearchJump(null); return; }
+    if (loadedConv !== convClientId || loadingMore) return;
+    if (messages.some(m => m.id === searchJump.id)) { jumpTo(searchJump.id); setSearchJump(null); return; }
+    if (untilTriedRef.current === searchJump.id || messages.length === 0) { setSearchJump(null); return; }
+    untilTriedRef.current = searchJump.id;
+    loadUntil(searchJump.clientId, searchJump.createdAt);
+  }, [searchJump, convClientId, isElevated, loadedConv, loadingMore, messages, loadUntil]);
 
   // Envoie un message (texte, vocal ou media) via l'API chat, puis recharge la conversation.
   // Renvoie true si l'enregistrement a réussi (utile pour nettoyer un média orphelin).
@@ -979,7 +1033,7 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
     // ── Messages système ──────────────────────────────────────────
     if (msg.type === "broadcast") {
       return (
-        <div key={msg.id} className="rounded-xl border border-violet-500/30 bg-violet-500/5 overflow-hidden">
+        <div key={msg.id} data-msg-id={msg.id} className={`rounded-xl border border-violet-500/30 bg-violet-500/5 overflow-hidden ${flashId === msg.id ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}>
           <div className="flex items-center gap-2 border-b border-violet-500/20 px-3 py-2">
             <span className="flex-1 text-[12px] font-semibold text-violet-400">Annonce de l&apos;équipe</span>
             <span className="rounded-full border border-violet-500/30 bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold text-violet-400">Pour tous</span>
@@ -991,7 +1045,7 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
     }
     if (msg.type === "plan_update") {
       return (
-        <div key={msg.id} className="rounded-xl border border-indigo-500/30 bg-indigo-500/5 overflow-hidden">
+        <div key={msg.id} data-msg-id={msg.id} className={`rounded-xl border border-indigo-500/30 bg-indigo-500/5 overflow-hidden ${flashId === msg.id ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : ""}`}>
           <div className="flex items-center gap-2 border-b border-indigo-500/20 px-3 py-2">
             <span className="text-[12px] font-semibold text-indigo-400">Programme mis à jour</span>
           </div>
@@ -1174,6 +1228,9 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
     ...conversations.find(x => x.clientId === c.id),
   }));
   const openRow = conversationRows.find(r => r.clientId === convClientId);
+  const listTerm = foldText(listQuery.trim());
+  const shownRows = listTerm ? conversationRows.filter(r => foldText(r.name).includes(listTerm)) : conversationRows;
+  const people = new Map(conversationRows.map(r => [r.clientId, { name: r.name, photo: avatarPhotos[r.clientId] ?? r.photo }]));
   const headName = isElevated ? openRow?.name : participants.coach?.name || "Ton coach";
   const headPhoto = isElevated
     ? (convClientId ? avatarPhotos[convClientId] : undefined) ?? openRow?.photo
@@ -1189,7 +1246,18 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
     >
       {isElevated && (
         <div className="md:w-[340px] md:shrink-0 md:overflow-y-auto md:border-r md:border-line md:p-2">
-          <ConversationList rows={conversationRows} selectedId={chatClientId} onOpen={openConversation} />
+          <div className="mb-2 md:sticky md:top-0 md:z-10 md:-mx-2 md:-mt-2 md:bg-bg md:p-2">
+            <SearchField value={listQuery} onChange={setListQuery} placeholder="Rechercher un sportif ou un message" />
+          </div>
+          {listTerm && shownRows.length === 0 && !isSearchable(listQuery) && (
+            <p className="px-2 py-3 text-sm text-dim">Aucun sportif à ce nom.</p>
+          )}
+          <ConversationList rows={shownRows} selectedId={chatClientId} onOpen={openConversation} />
+          {listTerm && (
+            <div className={shownRows.length > 0 ? "mt-3" : ""}>
+              <MessageHits hits={listSearch.hits} loading={listSearch.loading} query={listQuery} onPick={openSearchHit} people={people} hideEmpty={shownRows.length > 0} />
+            </div>
+          )}
         </div>
       )}
 
@@ -1211,14 +1279,52 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
             <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
           </button>
         )}
-        <ChatAvatar name={headName} photo={headPhoto} size={40} />
-        <div className="min-w-0">
-          <p className="truncate text-base font-black">{headName}</p>
-          {!isElevated && participants.coach?.name && <p className="text-xs text-dim">Ton coach</p>}
-        </div>
+        {convSearchOpen ? (
+          <>
+            <SearchField
+              value={convQuery}
+              onChange={setConvQuery}
+              placeholder="Rechercher dans la conversation"
+              autoFocus
+              onEscape={() => setConvSearchOpen(false)}
+            />
+            <button
+              onClick={() => { setConvSearchOpen(false); setConvQuery(""); }}
+              className="shrink-0 rounded-lg px-2 py-2 text-sm font-bold text-accent"
+            >
+              Annuler
+            </button>
+          </>
+        ) : (
+          <>
+            <ChatAvatar name={headName} photo={headPhoto} size={40} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-black">{headName}</p>
+              {!isElevated && participants.coach?.name && <p className="text-xs text-dim">Ton coach</p>}
+            </div>
+            <button
+              onClick={() => setConvSearchOpen(true)}
+              aria-label="Rechercher dans la conversation"
+              title="Rechercher"
+              className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-dim transition hover:bg-surface2 hover:text-ink"
+            >
+              <SearchIcon size={20} />
+            </button>
+          </>
+        )}
       </header>
 
       {/* Bulles */}
+      <div className="relative flex min-h-0 flex-1 flex-col">
+      {convSearchOpen && (
+        <div className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-bg p-2">
+          {isSearchable(convQuery) ? (
+            <MessageHits hits={convSearch.hits} loading={convSearch.loading} query={convQuery} onPick={openSearchHit} />
+          ) : (
+            <p className="px-2 py-6 text-center text-sm text-dim">Tape un ou plusieurs mots : les messages qui les contiennent s&apos;affichent ici.</p>
+          )}
+        </div>
+      )}
       <div ref={scrollRef} className="relative min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-3">
         {chatLoading && (
           <p className="py-4 text-center text-sm text-dim">Chargement…</p>
@@ -1244,6 +1350,7 @@ function MessagesTab({ initialClientId, focusMsgId, onConversationClosed, onConv
           </Fragment>
         ))}
         <div ref={bottomRef} />
+      </div>
       </div>
 
       {/* Zone de saisie */}

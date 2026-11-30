@@ -518,6 +518,11 @@ sportif → re-upsert du blob entier à chaque envoi → **contamination croisé
   `{ replyTo }`), aperçu `reply` du message cité fourni par `GET /api/chat` (`loadReplyPreviews`, `lib/chat.ts`),
   citation dans la bulle (vignette + « Vidéo de 14:32 » pour distinguer plusieurs vidéos), toucher = saut au message
   cité (remonte l'historique). Sans la colonne, l'API relit/écrit sans la citation (pas de panne).
+  **Recherche** (`ChatSearch.tsx`, `GET /api/chat/search?q=[&clientId=]`, `lib/search.ts`) : tous les mots, accents
+  et majuscules ignorés (comparaison côté serveur, parcours par lots de 1 000, 40 résultats max). Coach : champ
+  au-dessus de la liste (filtre les sportifs par nom + messages de tous ses sportifs) ; tous : loupe dans l'en-tête
+  de la conversation (cette conversation seulement). Toucher un résultat = ouvre la conversation et saute au message :
+  `GET /api/chat?before=…&from=…` charge d'un coup l'écart (500 max) jusqu'au message trouvé.
 - **Front** (`MessagesTab` dans `/followup`) : fetch via API, **avatars chargés séparément** des
   messages (photo réelle via `/api/chat/avatars` ou initiales colorées en attendant, dans l'en-tête
   de la conversation), groupement des messages consécutifs et séparateurs de jour.

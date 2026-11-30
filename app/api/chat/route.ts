@@ -76,6 +76,10 @@ export async function GET(req: NextRequest) {
   // Absent → première page (les plus récents).
   const before = req.nextUrl.searchParams.get("before");
   const isFirstPage = !before;
+  // Recherche : `from` charge d'un coup tout ce qui sépare `before` du message trouvé (borné).
+  const fromParam = req.nextUrl.searchParams.get("from");
+  const from = before && fromParam && !Number.isNaN(Date.parse(fromParam)) ? fromParam : null;
+  const pageSize = from ? 500 : PAGE_SIZE;
 
   // Charger une page : les N+1 plus récents (décroissant) pour détecter s'il en reste.
   // ⚡ On EXCLUT audio_url (vocaux base64, lourds) : il est chargé à la demande au play
@@ -83,8 +87,9 @@ export async function GET(req: NextRequest) {
   const BASE_COLS = "id,coach_id,client_id,sender_id,sender_name,body,is_voice,is_urgent,type,is_read,created_at,edited_at,attachment_url,attachment_type,attachment_path,reaction";
   const pageQuery = (cols: string) => {
     let q = admin.from("chat_messages").select(cols).eq("client_id", clientId)
-      .order("created_at", { ascending: false }).limit(PAGE_SIZE + 1);
+      .order("created_at", { ascending: false }).limit(pageSize + 1);
     if (before) q = q.lt("created_at", before);
+    if (from) q = q.gte("created_at", from);
     return q;
   };
   // reply_to n'existe qu'après chat-replies.sql : sans la colonne, on relit sans elle.
@@ -102,8 +107,9 @@ export async function GET(req: NextRequest) {
   ]);
 
   const list = (rows as ChatRow[] | null) ?? [];
-  const hasMore = list.length > PAGE_SIZE;
-  const page = hasMore ? list.slice(0, PAGE_SIZE) : list;
+  // Avec `from`, on ignore s'il reste plus ancien : le bouton « messages précédents » reste proposé.
+  const hasMore = from ? true : list.length > PAGE_SIZE;
+  const page = list.slice(0, pageSize);
 
   // Défense en profondeur : écarter les messages dont l'expéditeur n'est pas
   // un participant légitime (client ou coach de la conversation).
