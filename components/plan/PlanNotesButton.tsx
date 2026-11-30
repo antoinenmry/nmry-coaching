@@ -160,17 +160,16 @@ export default function PlanNotesButton() {
         title="Notes du coach"
         aria-label={`Notes du coach${unread ? ` : ${unread} nouvelle${unread > 1 ? "s" : ""}` : active.length ? ` (${active.length})` : ""}`}
         className={`relative grid w-10 shrink-0 touch-manipulation place-items-center rounded-full transition ${
-          unread ? "nmry-note-glow bg-accent/20 text-accent" : active.length ? "text-accent" : "text-dim"
+          unread
+            ? "nmry-note-blink bg-gradient-to-br from-[#ffc53d] to-[#ff9f00] text-[#1a1500]"
+            : active.length ? "text-accent" : "text-dim"
         }`}
       >
         <Icon />
-        {(unread > 0 || (coachView && active.length > 0)) && (
-          <span
-            className={`absolute -right-0.5 -top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-surface px-1 text-[10px] font-black ${
-              unread ? "bg-accent text-[#1a1500]" : "bg-surface2 text-ink"
-            }`}
-          >
-            {unread || active.length}
+        {/* Pastille = notes NON LUES du sportif uniquement (le coach n'a pas de compteur : ce n'est pas une alerte). */}
+        {unread > 0 && (
+          <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-surface bg-danger px-1 text-[10px] font-black text-white">
+            {unread}
           </span>
         )}
       </button>

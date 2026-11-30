@@ -269,8 +269,8 @@ Document unique par sportif (JSON dans `app_state.data` Supabase) :
   (`supabase/plan-notes.sql` : `read_at`, `archived_at`), API `/api/plan-notes` (GET sportif = ses notes actives ;
   coach/admin = actives + archivées du sportif ; POST coach ; PATCH `archive` coach / `read` sportif).
   Bouton `components/plan/PlanNotesButton.tsx` à droite des onglets de Programmation (a remplacé le palmier :
-  les vacances se règlent dans Réglages ou via le bandeau vacances) : doré + halo `nmry-note-glow` + pastille tant
-  qu'une note n'est pas lue ; fenêtre par-dessus la page ; coach : écrire, archiver, « Lue le… ». Pas de push.
+  les vacances se règlent dans Réglages ou via le bandeau vacances) : bouton doré plein qui clignote (`nmry-note-blink`,
+  anneau fixe si mouvement réduit) + pastille rouge tant qu'une note n'est pas lue (pas de compteur côté coach) ; fenêtre par-dessus la page ; coach : écrire, archiver, « Lue le… ». Pas de push.
 
 - `metrics?: Metric[]` : métriques corporelles personnalisables (Poids, Taille, Tour de taille…).
   `Metric { id, name, unit, emoji?, entries: MetricEntry[], visible }`,
