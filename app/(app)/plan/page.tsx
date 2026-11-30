@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import PlanNotesButton from "@/components/plan/PlanNotesButton";
 import CoachNotesBubble from "@/components/plan/CoachNotesBubble";
 import dynamic from "next/dynamic";
 import { useData } from "@/components/DataProvider";
@@ -241,26 +242,8 @@ export default function PlanPage() {
             );
           })}
         </div>
-        {/* Bouton vacances — sportifs uniquement */}
-        {!isCoach && (() => {
-          const onVacation = !!vacationStart && todayKey >= vacationStart && (!vacationEnd || todayKey <= vacationEnd);
-          const hasVacation = !!vacationStart;
-          return (
-            <>
-              <div className="mx-1 w-px self-stretch bg-line" />
-              <button
-                onClick={() => setVacationOpen(true)}
-                title="Mode vacances"
-                aria-label="Mode vacances"
-                className={`grid w-9 shrink-0 touch-manipulation place-items-center rounded-full transition ${
-                  onVacation ? "bg-orange-500/25" : hasVacation ? "opacity-60" : "opacity-40 hover:opacity-70"
-                }`}
-              >
-                <span className="text-base leading-none">🌴</span>
-              </button>
-            </>
-          );
-        })()}
+        {/* Notes du coach (remplace le palmier : les vacances se règlent dans Réglages) */}
+        <PlanNotesButton />
       </div>
 
       {/* Vacances en cours ou à venir du profil affiché : bandeau bien visible */}
