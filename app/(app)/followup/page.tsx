@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, useRef, useEffect, useLayoutEffect, useCallback, type ReactNode } from "react";
+import { COMPOSER_EMOJIS } from "@/lib/emojis";
 import { mediaSrc } from "@/lib/media";
 import { useData } from "@/components/DataProvider";
 import { createClient } from "@/lib/supabase/client";
@@ -23,13 +24,6 @@ const chatCache = new Map<string, ConvCache>();
 // Emojis de réaction (tapback) proposés sur un message : pouce en l'air, pouce en bas, cœur, rire.
 const REACTION_EMOJIS = ["👍", "❤️", "🔥", "💪", "👏", "😂", "👎"];
 
-// Emojis proposés dans la barre de saisie (les claviers d'ordinateur n'en ont pas).
-const COMPOSER_EMOJIS = [
-  "💪", "🔥", "👍", "👏", "🙏", "✅", "❌", "💯",
-  "😀", "😅", "😂", "😊", "😍", "😎", "🤔", "😢",
-  "😴", "🤕", "🤒", "🥵", "🥶", "😤", "🤯", "❤️",
-  "🏋️", "🏃", "🚴", "🏊", "🧘", "🏆", "🥇", "⏱️",
-];
 
 // Cache des avatars par personne (id → photo base64). Indépendant des messages :
 // les photos (parfois lourdes) sont chargées hors du chemin critique via

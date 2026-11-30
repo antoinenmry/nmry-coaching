@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useData } from "@/components/DataProvider";
+import { COMPOSER_EMOJIS } from "@/lib/emojis";
 
 type PlanNote = { id: string; body: string; author_name: string | null; created_at: string; read_at: string | null; archived_at: string | null };
 
@@ -42,6 +43,16 @@ export default function PlanNotesButton() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const draftRef = useRef<HTMLTextAreaElement>(null);
+  // Insère l'emoji à l'endroit du curseur (comme dans le chat).
+  function insertEmoji(e: string) {
+    const el = draftRef.current;
+    const start = el?.selectionStart ?? draft.length;
+    const end = el?.selectionEnd ?? draft.length;
+    setDraft((t) => t.slice(0, start) + e + t.slice(end));
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(start + e.length, start + e.length); });
+  }
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
@@ -105,7 +116,7 @@ export default function PlanNotesButton() {
         body: JSON.stringify({ clientId, text }),
       });
       const d = await res.json().catch(() => ({}));
-      if (res.ok && d.note) { setNotes((prev) => [d.note as PlanNote, ...(prev ?? [])]); setDraft(""); }
+      if (res.ok && d.note) { setNotes((prev) => [d.note as PlanNote, ...(prev ?? [])]); setDraft(""); setEmojiOpen(false); }
       else setError(d.error ?? "La note n'a pas pu être envoyée.");
     } catch {
       setError("Pas de connexion. Réessaie.");
@@ -202,7 +213,9 @@ export default function PlanNotesButton() {
 
             {coachView && (
               <div className="mt-4 shrink-0 space-y-2">
+                <div className="relative">
                 <textarea
+                  ref={draftRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }}
@@ -210,8 +223,33 @@ export default function PlanNotesButton() {
                   maxLength={2000}
                   aria-label="Nouvelle note"
                   placeholder="Cette semaine, on remplace les fentes par du step-up."
-                  className="w-full resize-none"
+                  className="w-full resize-none !pb-10"
                 />
+                <button
+                  type="button"
+                  onClick={() => setEmojiOpen((o) => !o)}
+                  aria-label={emojiOpen ? "Fermer les emojis" : "Ajouter un emoji"}
+                  aria-expanded={emojiOpen}
+                  className={`absolute bottom-1.5 left-1.5 grid h-9 w-9 place-items-center rounded-full ${emojiOpen ? "bg-accent/15 text-accent" : "text-dim"}`}
+                >
+                  <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" /></svg>
+                </button>
+                </div>
+                {emojiOpen && (
+                  <div role="group" aria-label="Emojis" className="grid grid-cols-8 gap-0.5 rounded-2xl bg-surface2 p-1.5">
+                    {COMPOSER_EMOJIS.map((e) => (
+                      <button
+                        key={e}
+                        type="button"
+                        onClick={() => insertEmoji(e)}
+                        aria-label={`Ajouter ${e}`}
+                        className="grid h-9 place-items-center rounded-xl text-[20px] transition hover:bg-surface active:scale-90"
+                      >
+                        {e}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <button
                   onClick={send}
                   disabled={!draft.trim() || busy}
