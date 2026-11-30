@@ -627,7 +627,7 @@ export default function SettingsPage() {
             </span>
             {isCurrentlyOnVacation && (
               <span className="rounded-full bg-orange-500/20 px-2.5 py-1 text-sm font-bold text-orange-400">
-                En vacances
+                🌴 En vacances
               </span>
             )}
           </div>
@@ -639,13 +639,14 @@ export default function SettingsPage() {
             onClick={() => setVacationOpen(true)}
             className="mt-3 flex w-full items-center gap-2.5 rounded-xl border-[1.5px] border-line px-3 py-2.5 text-left text-[13px] font-bold text-dim"
           >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-orange-500/15 font-black text-orange-400">+</span>
+            <span aria-hidden className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-orange-500/15 text-[15px] leading-none">🌴</span>
             Ajouter des vacances
+            <span aria-hidden className="ml-auto font-black text-orange-400">+</span>
           </button>
         ) : (
         <div className="mt-3 rounded-xl bg-surface2 px-3 py-3 space-y-2.5">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-bold">Mode vacances 🌴</p>
+            <p className="flex items-center gap-2 text-sm font-bold"><span aria-hidden className="text-base leading-none">🌴</span>Mode vacances</p>
             {vacationStart ? (
               <button
                 onClick={() => { clearVacation(); setVacationOpen(false); }}
