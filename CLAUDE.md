@@ -218,6 +218,8 @@ Document unique par sportif (JSON dans `app_state.data` Supabase) :
   JPEG 0.72 ; base64 legacy encore possible pour d'anciens profils → s'allège au prochain changement),
   `birthDate`, `gender`, `height`, `weight`, `sports[]`, `diet`,
   `mapConsent?` (carte communauté, voir **Carte communauté**),
+  `profession?` (texte) et `preferredSlots?` (`matin`/`midi`/`apres-midi`/`soiree`, choix multiple, `TRAINING_SLOTS`) :
+  vus par le sportif et son coach seulement (aucune route ne les expose au groupe : ne pas les ajouter au feed ni à la carte),
   `instagram?` (`@handle` ; le `@` est un préfixe visuel en `span` flex hors de l'`input`, la valeur
   stockée n'inclut pas de `@` doublé), `location?` (`{ label, lat, lng }` via API Nominatim/OpenStreetMap).
   ⚠️ `diet` est affiché/édité dans `/followup` (pas `/profile`).
@@ -234,6 +236,9 @@ Document unique par sportif (JSON dans `app_state.data` Supabase) :
     `weightClient?` = poids **réellement réalisé** par le sportif (indépendant de la prescription
     `weight` du coach ; saisissable même si le coach ne prescrit rien, ex. « travaille ton max »).
     Affiché en vert dans la synthèse `/plan` + vue coach (« Réalisé »).
+    `lastWeek?: { w, r? }` = **perf S-1 figée** à la duplication de semaine (`lastWeekPerf`, `lib/sessionCopy.ts`) :
+    charge la plus lourde (séries ratées et d'échauffement exclues) + répétitions faites à cette charge si le détail
+    des séries existe. Affiché « Réalisé par le sportif S-1 : 20 kg - 8 répétitions » ; vidé par les autres copies.
   - **Allure (course)** : un exercice tagué `isPace` (option de filtre) utilise l'allure (min/km)
     au lieu du poids (kg).
     - **Coach (prescription)** : champ **texte libre** `weightLabel?` (ex: « 4:30 à 4:35 »,
@@ -468,7 +473,7 @@ Page `/shop` (bouton 🎁 dans le header). Visible client seulement si du conten
 - `lib/notifPrefs.ts` : `getUserNotifPrefs(userId)` — lit `app_state` via admin client, defaults tout à `true`
 
 ## Broadcast popup (coach → tous ses sportifs)
-- Coach : Settings → Sportifs → `BroadcastComposer` → textarea + bouton "Envoyer à tous"
+- Coach : Settings → Sportifs → `BroadcastComposer` → textarea (+ grille d'emojis `lib/emojis.ts`) + bouton "Envoyer à tous"
 - `POST /api/broadcasts` → insert en base + push Realtime + push notification
 - Sportif : `BroadcastPopup` (monté dans `(app)/layout.tsx`) — charge les non-vus au montage + subscribe `postgres_changes INSERT`
 - IDs vus stockés en `localStorage` (`nmry_seen_broadcasts`, max 200) → ne réapparaît jamais

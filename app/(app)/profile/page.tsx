@@ -4,7 +4,7 @@ import { useRef, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useData } from "@/components/DataProvider";
 import { createClient } from "@/lib/supabase/client";
-import type { Challenge, UnlockedBadge } from "@/lib/types";
+import { TRAINING_SLOTS, type Challenge, type UnlockedBadge } from "@/lib/types";
 import { conditionText, computeChallengeProgress } from "@/lib/challenges";
 import { sportsOf, SPORT_ICON_PATHS, FALLBACK_SPORT_ICON } from "@/lib/sports";
 
@@ -39,6 +39,8 @@ const ICONS: Record<string, string> = {
   cam: "M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0",
   ok: "m5 12.5 4.5 4.5L19 7.5",
   x: "M6 6l12 12M18 6 6 18",
+  job: "M4 8h16a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1zM9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18",
+  clk: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 7v5l3 2",
 };
 
 function Ico({ name, className = "" }: { name: string; className?: string }) {
@@ -427,6 +429,44 @@ export default function ProfilePage() {
                   </a>
                 )}
               </div>
+            </div>
+
+            {/* Profession et créneaux : visibles par le sportif et son coach uniquement */}
+            <label className={`${GLASS} col-span-2 block p-3`}>
+              <span className={TILE_LABEL}><Ico name="job" className="text-[14px] text-accent" />Profession</span>
+              <input
+                value={p.profession ?? ""}
+                onChange={e => update(d => { d.profile.profession = e.target.value.slice(0, 120); })}
+                placeholder="Ex. : infirmière de nuit, commercial…"
+                maxLength={120}
+                className="mt-2 block text-[16px] font-black placeholder:font-semibold"
+                style={BARE}
+              />
+            </label>
+
+            <div className={`${GLASS} col-span-2 p-3`}>
+              <span className={TILE_LABEL}><Ico name="clk" className="text-[14px] text-accent" />Créneaux favoris</span>
+              <div className="mt-2 grid grid-cols-4 gap-1.5" role="group" aria-label="Créneaux favoris (plusieurs choix possibles)">
+                {TRAINING_SLOTS.map((slot) => {
+                  const on = (p.preferredSlots ?? []).includes(slot.id);
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => update(d => {
+                        const cur = new Set(d.profile.preferredSlots ?? []);
+                        if (cur.has(slot.id)) cur.delete(slot.id); else cur.add(slot.id);
+                        d.profile.preferredSlots = TRAINING_SLOTS.map(s => s.id).filter(id => cur.has(id));
+                      })}
+                      className={`rounded-full border px-1 py-[7px] text-[13px] font-black transition ${on ? PILL_ON : PILL_OFF}`}
+                    >
+                      {slot.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="mt-2 block text-[11.5px] text-dim">Profession et créneaux : visibles seulement par le sportif et son coach.</span>
             </div>
 
             <div className={`${GLASS} col-span-2 p-3`}>

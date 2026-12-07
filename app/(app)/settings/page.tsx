@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useData } from "@/components/DataProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { clampBgForTheme } from "@/lib/themeColor";
@@ -10,6 +10,7 @@ import SportsManager from "@/components/SportsManager";
 import MyDataSection from "@/components/MyDataSection";
 import { SIGNUP_REQUESTS_CHANGED, SignupRequestList, useSignupRequests } from "@/components/SignupRequests";
 import { sportsOf } from "@/lib/sports";
+import { COMPOSER_EMOJIS } from "@/lib/emojis";
 import { canEditAnnouncements } from "@/lib/config";
 import type { AthleteAdminData, AthleteStatus, AdminOverview, CoachWithClients, Profile } from "@/lib/types";
 
@@ -471,6 +472,16 @@ function BroadcastComposer() {
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Emojis : les claviers d'ordinateur n'en ont pas (même grille que le chat).
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const msgRef = useRef<HTMLTextAreaElement>(null);
+  function insertEmoji(e: string) {
+    const el = msgRef.current;
+    const start = el?.selectionStart ?? msg.length;
+    const end = el?.selectionEnd ?? msg.length;
+    setMsg((t) => t.slice(0, start) + e + t.slice(end));
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(start + e.length, start + e.length); });
+  }
 
   async function send() {
     if (!msg.trim()) return;
@@ -487,6 +498,7 @@ function BroadcastComposer() {
       }
       setMsg("");
       setSportsSel([]);
+      setEmojiOpen(false);
       setSent(true);
       setTimeout(() => setSent(false), 3000);
     } catch (e) {
@@ -513,13 +525,41 @@ function BroadcastComposer() {
           );
         })}
       </div>
-      <textarea
-        value={msg}
-        onChange={(e) => setMsg(e.target.value)}
-        placeholder="Rappel séance, fermeture, annonce…"
-        rows={3}
-        className="w-full resize-none rounded-xl border border-line bg-surface2 p-3 text-sm outline-none focus:border-accent"
-      />
+      <div className="relative">
+        <textarea
+          ref={msgRef}
+          value={msg}
+          onChange={(e) => setMsg(e.target.value)}
+          placeholder="Rappel séance, fermeture, annonce…"
+          rows={3}
+          maxLength={2000}
+          className="w-full resize-none rounded-xl border border-line bg-surface2 p-3 !pb-10 text-sm outline-none focus:border-accent"
+        />
+        <button
+          type="button"
+          onClick={() => setEmojiOpen((o) => !o)}
+          aria-label={emojiOpen ? "Fermer les emojis" : "Ajouter un emoji"}
+          aria-expanded={emojiOpen}
+          className={`absolute bottom-1.5 left-1.5 grid h-9 w-9 place-items-center rounded-full ${emojiOpen ? "bg-accent/15 text-accent" : "text-dim"}`}
+        >
+          <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" /></svg>
+        </button>
+      </div>
+      {emojiOpen && (
+        <div role="group" aria-label="Emojis" className="mt-1.5 grid grid-cols-8 gap-0.5 rounded-2xl bg-surface2 p-1.5">
+          {COMPOSER_EMOJIS.map((e) => (
+            <button
+              key={e}
+              type="button"
+              onClick={() => insertEmoji(e)}
+              aria-label={`Ajouter ${e}`}
+              className="grid h-9 place-items-center rounded-xl text-[20px] transition hover:bg-surface active:scale-90"
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}
       <button
         onClick={send}

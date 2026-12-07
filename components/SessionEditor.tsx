@@ -351,6 +351,7 @@ export default function SessionEditor({
         rpeClient: 0,
         clientComment: "",
         weightClient: undefined,
+        lastWeek: undefined,
         failed: undefined,
         setLogs: undefined,
         prDismissedWeight: undefined,
@@ -985,7 +986,9 @@ function ExerciseBlock({
   const [savedWeight, setSavedWeight] = useState<number | null>(null);
   const isLoad = valueType === "load";
 
-  const hasRealized = (ex.weightClient ?? 0) > 0;
+  // Perf S-1 figée à la duplication (charge + répétitions) ; à défaut (séances plus anciennes), le poids saisi.
+  const prev = ex.lastWeek ?? ((ex.weightClient ?? 0) > 0 ? { w: ex.weightClient ?? 0 } : undefined);
+  const hasRealized = !!prev && prev.w > 0;
 
   const workLogs = (ex.setLogs ?? []).filter((l) => l.kind !== "warmup");
   const maxLogWeight = workLogs.length > 0 ? Math.max(...workLogs.map((l) => l.w)) : 0;
@@ -1152,7 +1155,8 @@ function ExerciseBlock({
         <div className="mb-2.5 flex items-center gap-2 rounded-lg bg-ok/10 px-3 py-1.5">
           <span className="text-[12px] text-dim">Réalisé par le sportif S-1 :</span>
           <span className="text-sm font-bold text-ok">
-            {fmtValue(valueType, ex.weightClient ?? 0)}
+            {fmtValue(valueType, prev?.w ?? 0)}
+            {isLoad && prev?.r ? ` - ${prev.r} répétition${prev.r > 1 ? "s" : ""}` : ""}
           </span>
         </div>
       )}

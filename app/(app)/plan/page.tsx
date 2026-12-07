@@ -18,7 +18,7 @@ const PlaceSessionModal = dynamic(() => import("@/components/plan/PlaceSessionMo
 import { AUTH_ENABLED } from "@/lib/config";
 import { SESSION_COLORS, newSession, exerciseInstanceFromLibrary, findDuplicateExercise } from "@/lib/data";
 import { countdownLabel, fmtDuration } from "@/lib/dates";
-import { lastWeekLoad } from "@/lib/sessionCopy";
+import { lastWeekLoad, lastWeekPerf } from "@/lib/sessionCopy";
 import { PrepWeekBadge, PrepWeekField } from "@/components/PrepWeek";
 import { useValueTypes } from "@/components/useValueTypes";
 import ValueTypeSelect from "@/components/ValueTypeSelect";
@@ -1070,6 +1070,8 @@ function DuplicateWeekModal({
               setLogs: undefined,
               // Charge S-1 : poids saisi, ou à défaut le plus lourd du détail des séries (qu'on efface).
               weightClient: lastWeekLoad(ex) > 0 ? lastWeekLoad(ex) : undefined,
+              // Perf S-1 figée (charge la plus lourde + répétitions) : ne bouge plus quand le sportif saisit la nouvelle.
+              lastWeek: lastWeekPerf(ex),
             })),
           };
           d.sessions.push(copy);

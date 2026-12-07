@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
       clientComment: "",
       failed: false,
       weightClient: undefined,
+      lastWeek: undefined,
       setLogs: undefined,
       prDismissedWeight: undefined,
     })),

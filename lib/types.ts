@@ -72,6 +72,7 @@ export interface ExerciseInstance {
   clientComment: string; // retour libre du client
   weightLabel?: string;  // prescription en texte libre : charge ("80", "70%", "RPE 8") ou allure CAP ("4:30 à 4:35") — prime sur weight à l'affichage
   weightClient?: number; // poids réellement utilisé par le sportif (indépendant de la prescription)
+  lastWeek?: { w: number; r?: number }; // perf S-1 figée à la duplication de semaine : charge la plus lourde + répétitions à cette charge (si détaillées)
   failed?: boolean; // true si le sportif a marqué l'exercice comme raté
   setsLabel?: string; // surcharge d'affichage pour sets (ex: "3-4")
   repsLabel?: string; // surcharge d'affichage pour reps (ex: "8-12")
@@ -111,7 +112,17 @@ export interface UserProfileData {
   location?: { label: string; lat: number; lng: number };
   mapConsent?: boolean; // true = accepte d'apparaître sur la carte communauté (ville uniquement). Off par défaut.
   shareWins?: boolean;  // true = anniversaire et records partagés avec le groupe (annonces auto de l'accueil). Off par défaut.
+  profession?: string;  // métier (texte libre) — vu par le sportif et son coach uniquement (jamais exposé au groupe)
+  preferredSlots?: TrainingSlot[]; // créneaux d'entraînement préférés (choix multiple) — sportif et coach uniquement
 }
+
+export type TrainingSlot = "matin" | "midi" | "apres-midi" | "soiree";
+export const TRAINING_SLOTS: { id: TrainingSlot; label: string }[] = [
+  { id: "matin", label: "Matin" },
+  { id: "midi", label: "Midi" },
+  { id: "apres-midi", label: "Après-midi" },
+  { id: "soiree", label: "Soirée" },
+];
 
 export interface GoalEvent {
   id: string;
