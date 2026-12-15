@@ -7,6 +7,7 @@ import CoachBanner from "@/components/CoachBanner";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useData } from "@/components/DataProvider";
 import { daysUntil, countdownLabel } from "@/lib/dates";
+import { fmtNum } from "@/lib/decimal";
 import { challengesToUnlock, conditionText } from "@/lib/challenges";
 import type { AppState, ExerciseLibrary, Challenge } from "@/lib/types";
 
@@ -98,7 +99,7 @@ function getCardInfo(
         const ex = withRecords[Math.floor(seed * withRecords.length) % withRecords.length];
         const best = [...ex.entries].sort((a, b) => b.weight - a.weight || b.reps - a.reps)[0];
         const name = ex.name || library.exercises.find((l) => l.id === ex.exId)?.name || ex.exId;
-        return { main: `${best.weight} kg × ${best.reps}`, sub: name };
+        return { main: `${fmtNum(best.weight)} kg × ${best.reps}`, sub: name };
       }
       if (mode === "lastRecord") {
         let latest: { date: string; name: string; weight: number; reps: number } | null = null;
@@ -109,7 +110,7 @@ function getCardInfo(
           }
         }
         if (!latest) return { main: "—", sub: "Aucun record enregistré", big: true };
-        return { main: `${latest.weight} kg × ${latest.reps}`, sub: latest.name };
+        return { main: `${fmtNum(latest.weight)} kg × ${latest.reps}`, sub: latest.name };
       }
       if (mode === "chosenRecord") {
         const exId = state.preferences?.chosenRecordExerciseId;
@@ -117,7 +118,7 @@ function getCardInfo(
         const exRec = state.records.strength.find((e) => e.exId === exId);
         if (!exRec?.entries.length) return { main: "—", sub: exRec?.name ?? exId };
         const best = [...exRec.entries].sort((a, b) => b.weight - a.weight)[0];
-        return { main: `${best.weight} kg × ${best.reps}`, sub: exRec.name ?? exId };
+        return { main: `${fmtNum(best.weight)} kg × ${best.reps}`, sub: exRec.name ?? exId };
       }
       return null;
     }

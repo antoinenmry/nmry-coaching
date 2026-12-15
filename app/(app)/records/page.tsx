@@ -4,6 +4,8 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useData } from "@/components/DataProvider";
 import { emptyRecords } from "@/lib/types";
+import { DecimalTextInput } from "@/components/DecimalInput";
+import { fmtNum, parseDecimal } from "@/lib/decimal";
 import type {
   RecordsData,
   StrengthRecord,
@@ -126,8 +128,8 @@ function bestOf(entries: AnyEntry[]): { best: AnyEntry | null; delta: string } {
   if (entries.length === 0) return { best: null, delta: "" };
   if (isStrength(entries[0])) {
     const s = [...(entries as StrengthRecord[])].sort((a, b) => b.weight - a.weight || b.reps - a.reps);
-    const d = s[1] ? Math.round((s[0].weight - s[1].weight) * 10) / 10 : 0;
-    return { best: s[0], delta: d > 0 ? `+${d} kg` : "" };
+    const d = s[1] ? s[0].weight - s[1].weight : 0;
+    return { best: s[0], delta: d > 0 ? `+${fmtNum(d)} kg` : "" };
   }
   const c = [...(entries as CardioRecord[])].sort((a, b) => a.timeSeconds - b.timeSeconds);
   const d = c[1] ? c[1].timeSeconds - c[0].timeSeconds : 0;
@@ -135,7 +137,7 @@ function bestOf(entries: AnyEntry[]): { best: AnyEntry | null; delta: string } {
 }
 
 function entryValue(e: AnyEntry): { main: string; unit: string } {
-  return isStrength(e) ? { main: String(e.weight), unit: `kg × ${e.reps}` } : { main: formatTime(e.timeSeconds), unit: "" };
+  return isStrength(e) ? { main: fmtNum(e.weight), unit: `kg × ${e.reps}` } : { main: formatTime(e.timeSeconds), unit: "" };
 }
 
 const SPORT_STYLE: Record<SportId, { label: string; color: string }> = {
@@ -714,7 +716,7 @@ function AddStrengthForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
           <span className="mb-1 block text-[12px] text-dim">Poids (kg)</span>
-          <input type="number" min={0} step={0.5} value={weight} onChange={(e) => setWeight(e.target.value)} placeholder="0" />
+          <DecimalTextInput value={weight} onChange={setWeight} placeholder="0" />
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] text-dim">Répétitions</span>
@@ -723,8 +725,8 @@ function AddStrengthForm({
       </div>
       <div className="flex gap-2">
         <button
-          onClick={() => onAdd({ date, weight: parseFloat(weight) || 0, reps: parseInt(reps) || 1 })}
-          disabled={!weight || parseFloat(weight) <= 0}
+          onClick={() => onAdd({ date, weight: parseDecimal(weight) ?? 0, reps: parseInt(reps) || 1 })}
+          disabled={!((parseDecimal(weight) ?? 0) > 0)}
           className="flex-1 rounded-lg bg-accent py-2 text-sm font-semibold text-[#1a1500] disabled:opacity-40"
         >
           Valider
@@ -748,7 +750,7 @@ function EditStrengthForm({
   onCancel: () => void;
 }) {
   const [date, setDate] = useState(initial.date);
-  const [weight, setWeight] = useState(String(initial.weight));
+  const [weight, setWeight] = useState(fmtNum(initial.weight));
   const [reps, setReps] = useState(String(initial.reps));
 
   return (
@@ -760,7 +762,7 @@ function EditStrengthForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="block">
           <span className="mb-1 block text-[12px] text-dim">Poids (kg)</span>
-          <input type="number" min={0} step={0.5} value={weight} onChange={(e) => setWeight(e.target.value)} />
+          <DecimalTextInput value={weight} onChange={setWeight} />
         </label>
         <label className="block">
           <span className="mb-1 block text-[12px] text-dim">Répétitions</span>
@@ -769,8 +771,8 @@ function EditStrengthForm({
       </div>
       <div className="flex gap-2">
         <button
-          onClick={() => onSave({ date, weight: parseFloat(weight) || 0, reps: parseInt(reps) || 1 })}
-          disabled={!weight || parseFloat(weight) <= 0}
+          onClick={() => onSave({ date, weight: parseDecimal(weight) ?? 0, reps: parseInt(reps) || 1 })}
+          disabled={!((parseDecimal(weight) ?? 0) > 0)}
           className="flex-1 rounded-lg bg-ok/90 py-2 text-sm font-semibold text-[#06210a] disabled:opacity-40"
         >
           Enregistrer
@@ -941,7 +943,7 @@ function TendancesTab({
         series.push({
           label: name,
           data: r.entries.map((e) => ({ date: e.date, value: e.weight, label2: `×${e.reps}` })),
-          formatY: (v) => `${v} kg`,
+          formatY: (v) => `${fmtNum(v)} kg`,
           lowerIsBetter: false,
         });
       });

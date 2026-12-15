@@ -1,4 +1,5 @@
 // Synthèse hebdomadaire pour l'image « Partager ma semaine » (bouton de l'en-tête de /plan).
+import { fmtNum } from "@/lib/decimal";
 import type { ExerciseInstance, ExerciseValueType, SessionInstance } from "./types";
 import { fmtSpeed } from "./exerciseUnit";
 
@@ -60,7 +61,7 @@ function describe(ex: ExerciseInstance, type: ExerciseValueType): ShareExercise 
   if (!loadValue) loadValue = ex.weightClient || ex.weight || 0;
   if (isPace) load = ex.weightClient ? `${pace(ex.weightClient)} /km` : ex.weightLabel ?? "";
   else if (type === "speed") load = ex.weightClient ? fmtSpeed(ex.weightClient) : ex.weightLabel ?? "";
-  else if (loadValue > 0) load = `${num(loadValue)} kg`;
+  else if (loadValue > 0) load = `${fmtNum(loadValue)} kg`;
   else if (ex.weightLabel && !/%|rpe/i.test(ex.weightLabel)) load = ex.weightLabel;
   const sr = sets && reps ? `${sets} × ${reps}` : sets ? `${sets} séries` : "";
   return { key: ex.exId || ex.uid, name: ex.name, sr, load, loadValue: type === "load" ? loadValue : 0 };

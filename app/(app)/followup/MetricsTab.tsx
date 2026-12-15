@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react";
 import { useData } from "@/components/DataProvider";
 import type { Metric, MetricEntry } from "@/lib/types";
 import CheckinSheet from "@/components/CheckinSheet";
+import { DecimalTextInput } from "@/components/DecimalInput";
+import { fmtNum, parseDecimal } from "@/lib/decimal";
 import { hasCheckin, localDateKey } from "@/lib/checkin";
 
 // ─── Utils ────────────────────────────────────────────────────────────────────
@@ -291,8 +293,8 @@ export default function MetricsTab({ view }: { view: "donnees" | "tendances" }) 
   const [newEmoji, setNewEmoji] = useState("📊");
 
   function saveEntry(metricId: string) {
-    const v = parseFloat(entryValue);
-    if (isNaN(v)) return;
+    const v = parseDecimal(entryValue);
+    if (v === undefined) return;
     update(d => {
       const m = (d.metrics ?? []).find(x => x.id === metricId);
       if (!m) return;
@@ -439,7 +441,7 @@ export default function MetricsTab({ view }: { view: "donnees" | "tendances" }) 
                           <p className="font-bold leading-tight">{m.name}</p>
                           {last ? (
                             <p className="text-[13px] font-semibold">
-                              {last.value} <span className="text-dim font-normal">{m.unit}</span>
+                              {fmtNum(last.value)} <span className="text-dim font-normal">{m.unit}</span>
                               <span className="ml-2 text-[11px] font-normal text-dim">{fmtDate(last.date)}</span>
                             </p>
                           ) : (
@@ -475,7 +477,7 @@ export default function MetricsTab({ view }: { view: "donnees" | "tendances" }) 
                             <div key={e.id} className="text-[12px]">
                               <div className="flex items-center justify-between">
                                 <span className="text-dim">{fmtDate(e.date)}</span>
-                                <span className="font-semibold text-ink">{e.value} {m.unit}</span>
+                                <span className="font-semibold text-ink">{fmtNum(e.value)} {m.unit}</span>
                                 <div className="flex items-center gap-2">
                                   <button
                                     onClick={() => {
@@ -558,12 +560,10 @@ export default function MetricsTab({ view }: { view: "donnees" | "tendances" }) 
                           </label>
                           <label className="block">
                             <span className="mb-1 block text-[12px] text-dim">Valeur ({m.unit})</span>
-                            <input
-                              type="number"
-                              step="0.1"
+                            <DecimalTextInput
                               value={entryValue}
-                              onChange={e => setEntryValue(e.target.value)}
-                              placeholder="ex : 82.5"
+                              onChange={setEntryValue}
+                              placeholder="ex : 82,5"
                               autoFocus
                             />
                           </label>
@@ -741,7 +741,7 @@ export default function MetricsTab({ view }: { view: "donnees" | "tendances" }) 
                             {m.emoji} {m.name}
                             {last && (
                               <span className="ml-1 font-semibold text-ink">
-                                {last.value} {m.unit}
+                                {fmtNum(last.value)} {m.unit}
                               </span>
                             )}
                           </span>

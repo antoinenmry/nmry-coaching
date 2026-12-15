@@ -10,6 +10,8 @@ import { PrepWeekBadge, PrepWeekField } from "@/components/PrepWeek";
 import { useValueTypes } from "@/components/useValueTypes";
 import { fmtPace as fmtPaceDisplay, fmtValue } from "@/lib/exerciseUnit";
 import { fmtDuration } from "@/lib/dates";
+import { fmtNum } from "@/lib/decimal";
+import DecimalInput from "@/components/DecimalInput";
 import { getMaxRecord, saveStrengthRecord } from "@/lib/prDetection";
 import { beforeRemove, cutAt, groupExercises, linkAt, moveWithLinks, toggleGroupType } from "@/lib/exerciseLinks";
 
@@ -109,7 +111,7 @@ function parsePaceToMinutes(raw: string): number | null {
     if (secs >= 60) return null;
     return parseInt(colon[1], 10) + secs / 60;
   }
-  const n = parseFloat(s);
+  const n = parseFloat(s.replace(",", "."));
   return !isNaN(n) && n > 0 ? n : null;
 }
 
@@ -190,7 +192,7 @@ function PaceInput({
 /** Parse "7", "7.5", "7/8", "7-8", "~7" → { lo, hi } ou null si non parseable */
 function parseRpe(val: string | number | undefined): { lo: number; hi: number } | null {
   if (val === undefined || val === null || val === "" || val === 0) return null;
-  const s = String(val).trim();
+  const s = String(val).trim().replace(/,/g, ".");
   if (!s || s === "0") return null;
   const rangeMatch = s.match(/^(\d+(?:\.\d+)?)\s*[\/\-]\s*(\d+(?:\.\d+)?)$/);
   if (rangeMatch) {
@@ -886,14 +888,11 @@ function SetLogsSection({
                 </button>
 
                 {/* Poids réalisé */}
-                <input
-                  type="number"
-                  inputMode="decimal"
-                  min={0}
-                  step={0.5}
-                  placeholder={ex.weight > 0 ? String(ex.weight) : "—"}
-                  value={log.w || ""}
-                  onChange={(e) => patchLog(i, { w: +e.target.value || 0 })}
+                <DecimalInput
+                  aria-label="Poids de la série"
+                  placeholder={ex.weight > 0 ? fmtNum(ex.weight) : "—"}
+                  value={log.w}
+                  onChange={(v) => patchLog(i, { w: v ?? 0 })}
                   className={`min-w-0 text-sm ${inputAccent}`}
                 />
 
@@ -1174,10 +1173,9 @@ function ExerciseBlock({
               <PaceInput value={ex.weightClient ?? 0} onChange={(v) => onPatch({ weightClient: v > 0 ? v : undefined })} placeholder="" />
             ) : (
               <div className="flex items-center gap-2">
-                <input
-                  type="number" inputMode="decimal" min={0} step={0.5}
-                  value={ex.weightClient ?? ""}
-                  onChange={(e) => onPatch({ weightClient: e.target.value !== "" ? +e.target.value : undefined })}
+                <DecimalInput
+                  value={ex.weightClient}
+                  onChange={(v) => onPatch({ weightClient: v })}
                   className="flex-1"
                 />
                 {showBanner && <span className="shrink-0 text-lg" title="Nouveau record !">🏆</span>}
@@ -1197,8 +1195,8 @@ function ExerciseBlock({
                   </p>
                   <p className="mt-0.5 text-[12px] text-dim">
                     {recordMax !== undefined
-                      ? `${recordMax} kg → ${effectiveWeight} kg · +${Math.round((effectiveWeight - recordMax) * 10) / 10} kg`
-                      : `${effectiveWeight} kg · premier enregistrement`}
+                      ? `${fmtNum(recordMax)} kg → ${fmtNum(effectiveWeight)} kg · +${fmtNum(effectiveWeight - recordMax)} kg`
+                      : `${fmtNum(effectiveWeight)} kg · premier enregistrement`}
                   </p>
                 </div>
               </div>
@@ -1227,7 +1225,7 @@ function ExerciseBlock({
           {showSaved && (
             <div className="mt-2 flex items-center gap-2 rounded-xl bg-ok/15 px-3 py-2 text-[13px] font-semibold text-ok">
               <span>✅</span>
-              <span>Record enregistré — {savedWeight} kg</span>
+              <span>Record enregistré — {fmtNum(savedWeight)} kg</span>
             </div>
           )}
         </>

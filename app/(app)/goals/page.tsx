@@ -5,6 +5,7 @@ import { useData } from "@/components/DataProvider";
 import { countdownLabel, daysUntil, frenchDate } from "@/lib/dates";
 import type { Goal, GoalEvent, LibraryExercise, RecordsData } from "@/lib/types";
 import EventsDisplay from "@/components/EventsDisplay";
+import { fmtNum } from "@/lib/decimal";
 import { parseWeight, findMatchingExercise, getMaxRecord, saveStrengthRecord } from "@/lib/prDetection";
 
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -88,11 +89,11 @@ function EventRow({
               </span>
               {recordMax !== undefined && (
                 <span className="ml-2 text-[12px] text-dim">
-                  {recordMax} kg → {parsedWeight} kg · +{Math.round((parsedWeight - recordMax) * 10) / 10} kg
+                  {fmtNum(recordMax)} kg → {fmtNum(parsedWeight)} kg · +{fmtNum(parsedWeight - recordMax)} kg
                 </span>
               )}
               {recordMax === undefined && (
-                <span className="ml-2 text-[12px] text-dim">{parsedWeight} kg · premier enregistrement</span>
+                <span className="ml-2 text-[12px] text-dim">{fmtNum(parsedWeight)} kg · premier enregistrement</span>
               )}
             </div>
           </div>
@@ -123,7 +124,7 @@ function EventRow({
 
       {showSaved && (
         <div className="mt-1.5 flex items-center gap-2 rounded-xl bg-ok/15 px-2.5 py-1.5 text-[12px] font-semibold text-ok">
-          <span>Record enregistré — {savedWeight} kg{matchedEx ? ` (${matchedEx.name})` : ""}</span>
+          <span>Record enregistré — {fmtNum(savedWeight)} kg{matchedEx ? ` (${matchedEx.name})` : ""}</span>
         </div>
       )}
     </div>

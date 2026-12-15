@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useData } from "@/components/DataProvider";
 import ExercisePicker from "@/components/ExercisePicker";
+import DecimalInput from "@/components/DecimalInput";
 import { SESSION_COLORS } from "@/lib/data";
 import type { SessionTemplate, TemplateExercise } from "@/lib/types";
 
@@ -236,11 +237,9 @@ export default function SessionTemplateModal({
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-[11px] text-dim">Poids (kg)</span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={ex.weight || ""}
-                        onChange={(e) => patchEx(ex.uid, { weight: +e.target.value || 0 })}
+                      <DecimalInput
+                        value={ex.weight}
+                        onChange={(v) => patchEx(ex.uid, { weight: v ?? 0 })}
                         className="text-sm"
                       />
                     </label>

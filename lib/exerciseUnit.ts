@@ -1,3 +1,4 @@
+import { fmtNum } from "@/lib/decimal";
 import type { ExerciseLibrary, ExerciseValueType, LibraryExercise } from "@/lib/types";
 
 /** Libellés affichés dans la liste déroulante et sur les champs. */
@@ -47,5 +48,5 @@ export function fmtSpeed(kmh: number): string {
 /** Valeur numérique + unité du type : 80 → « 80 kg », 5.5 → « 5 min 30 s/km », 12 → « 12 km/h ». */
 export function fmtValue(type: ExerciseValueType, v: number): string {
   if (!v || v <= 0) return "";
-  return type === "pace" ? fmtPace(v) : type === "speed" ? fmtSpeed(v) : `${v} kg`;
+  return type === "pace" ? fmtPace(v) : type === "speed" ? fmtSpeed(v) : `${fmtNum(v)} kg`;
 }

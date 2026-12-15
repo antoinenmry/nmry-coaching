@@ -693,6 +693,9 @@ pas le blob `app_state` entier de tout le monde.
 - **Mutations templates** : `updateTemplates((t) => { ... })` — coach/admin seulement, `template_state`.
 - **Sets/reps texte** : champs `type="text"` acceptant "3" ou "3-4". `setsLabel`/`repsLabel` stockent
   le texte brut, `sets`/`reps` stockent `parseInt(raw)` pour les calculs.
+- **Champs décimaux (poids, mesures)** : `DecimalInput` (relié à un nombre) ou `DecimalTextInput` (texte de formulaire),
+  `components/DecimalInput.tsx` + `lib/decimal.ts` (`parseDecimal`, `fmtNum`). Virgule et point acceptés, 2 décimales.
+  **Jamais `type="number"`** pour un décimal : la virgule est perdue sur iPhone. Afficher un poids avec `fmtNum` (« 22,5 »).
 - **Imports** : alias `@/` = racine du projet. UI entièrement **en français**.
 
 ## VoicePlayer — notes cross-platform
