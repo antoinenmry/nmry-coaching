@@ -707,10 +707,20 @@ pas le blob `app_state` entier de tout le monde.
 - **Seek** : clic sur la barre de progression → `a.currentTime = ratio * duration`.
 
 ## Infra
-- GitHub : `github.com/antoinenmry/nmry-coaching` — SSH (`~/.ssh/github_tridash`), remote
-  `git@github.com:antoinenmry/nmry-coaching.git`. Pas de token, pas de `gh`. Pas de CLI Vercel.
-- Vercel : team `antoinenmry-s-projects`. `git push origin main` → deploy auto.
-- Commits : message en français, signés `Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>`.
+- GitHub : `github.com/antoinenmry/nmry-coaching` (dépôt **public** : aucun secret dans le code). Remote en HTTPS
+  `https://github.com/antoinenmry/nmry-coaching.git` ; Git demande la connexion GitHub au premier push. Pas de CLI Vercel.
+- Vercel : team `antoinenmry-s-projects`. Un push sur `main` met le site en ligne automatiquement (prod, tous les
+  sportifs) ; un push sur une autre branche crée une adresse de test (preview).
+- `.env.local` (clés Supabase service role, Gmail, VAPID) : jamais commité, transmis à la main. Les clés donnent un
+  accès complet à la base de prod.
+- Commits : message en français, terminés par la ligne `Co-Authored-By:` du modèle Claude utilisé.
+
+### Travail à plusieurs (Antoine et son frère, chacun avec Claude Code)
+- **Avant de commencer** : `git pull` sur `main`. **Avant de pousser** : `npx tsc --noEmit` puis `npm run build`
+  (serveur de dev arrêté), puis `git pull --rebase` et `git push`.
+- Petits commits ciblés ; ne pas reformater des fichiers entiers (conflits garantis avec l'autre).
+- Changement risqué (base de données, auth, gros écran) : branche + adresse de test Vercel avant de fusionner dans `main`.
+- Tout script SQL à lancer dans Supabase va dans `supabase/` et se signale à l'autre (Antoine a l'accès Supabase).
 
 ## Roadmap / prochaines étapes connues
 - [ ] Intégration semaines types dans `/plan` (bouton "Appliquer une semaine type" → modal client)
