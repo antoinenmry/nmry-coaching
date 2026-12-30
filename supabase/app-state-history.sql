@@ -21,6 +21,9 @@
 --   drop table if exists public.app_state_history;
 -- =========================================================================
 
+-- Tout ou rien : si une ligne échoue, rien n'est créé.
+begin;
+
 -- 1) Table des anciennes versions -----------------------------------------
 create table if not exists public.app_state_history (
   id        bigint generated always as identity primary key,
@@ -101,6 +104,8 @@ drop trigger if exists app_state_guard_trg on public.app_state;
 create trigger app_state_guard_trg
   before update on public.app_state
   for each row execute function public.app_state_guard();
+
+commit;
 
 -- =========================================================================
 -- RESTAURER UN DOSSIER (exemple) :
