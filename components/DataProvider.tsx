@@ -374,13 +374,21 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       // les appareils. On retente donc automatiquement (5s) tant que ce
       // profil reste actif, + immédiatement au retour réseau (cf. listener
       // "online" plus bas) — jusqu'à ce que la sauvegarde aboutisse.
+      // Refus du garde-fou en base (supabase/app-state-history.sql) : l'app allait vider un
+      // dossier rempli. Ne pas réessayer : relire le dossier intact depuis la base.
+      if ((e as { code?: string } | null)?.code === "P0001") {
+        console.error("Sauvegarde refusée par la base (dossier vidé), rechargement", e);
+        setSaving(false);
+        if (activeRef.current === userId) await loadStateFor(userId);
+        return;
+      }
       console.error("Sauvegarde échouée, nouvelle tentative programmée", e);
       setSyncError(true);
       if (retryTimer.current) clearTimeout(retryTimer.current);
       retryTimer.current = setTimeout(() => pushNow(expectedUserId), 5000);
     }
     setSaving(false);
-  }, [supabase]);
+  }, [supabase, loadStateFor]);
 
   const pushLibraryNow = useCallback(async () => {
     if (modeRef.current !== "auth") return;

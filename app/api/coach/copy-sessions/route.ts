@@ -39,8 +39,10 @@ export async function POST(req: NextRequest) {
   if (!link) return NextResponse.json({ error: "Client non trouvé" }, { status: 403 });
 
   // Lire l'app_state du client cible
-  const { data: row } = await admin
+  const { data: row, error: readError } = await admin
     .from("app_state").select("data").eq("user_id", targetClientId).maybeSingle();
+  // Lecture ratée : ne surtout pas réécrire le dossier à partir de rien (il serait effacé).
+  if (readError) return NextResponse.json({ error: "Lecture du dossier impossible, réessaie" }, { status: 503 });
   const current = (row?.data ?? {}) as Record<string, unknown>;
   const existingSessions: SessionInstance[] = (current.sessions as SessionInstance[] | undefined) ?? [];
 
@@ -68,11 +70,12 @@ export async function POST(req: NextRequest) {
     })),
   }));
 
-  await admin.from("app_state").upsert({
+  const { error: writeError } = await admin.from("app_state").upsert({
     user_id: targetClientId,
     data: { ...current, sessions: [...existingSessions, ...copies] },
     updated_at: new Date().toISOString(),
   });
 
+  if (writeError) return NextResponse.json({ error: "Copie impossible, réessaie" }, { status: 500 });
   return NextResponse.json({ copied: copies.length });
 }

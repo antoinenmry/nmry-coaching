@@ -138,6 +138,14 @@ d'un autre sportif). **Trois garde-fous** sont en place — ne pas les retirer :
 2. **`update()`** lie chaque sauvegarde différée au profil édité (capture `activeRef.current`).
 3. **`switchClient`** flush la sauvegarde en attente AVANT de charger le profil suivant.
 + RLS `state_coach_all` resserrée (coach → sportifs affectés) = filet de sécurité en base.
+4. **Lecture ratée = aucune écriture** (incident Kevin Evano, dossier vidé le 23/12/2026, irrécupérable car les
+   sauvegardes Supabase ne gardent que 7 jours) : `loadStateFor` ne remplace plus un dossier illisible par un état
+   vide sauvegardable (`loadedOkFor` bloque `pushNow`, relecture toutes les 4 s). `copy-sessions` refuse d'écrire
+   après une lecture ratée.
+5. **Filet en base** (`supabase/app-state-history.sql`) : `app_state_history` garde l'ancienne version de chaque dossier
+   (1 par heure et par sportif, 30 jours, fermée au navigateur, effacée avec le compte) ; le trigger `app_state_guard`
+   refuse une sauvegarde qui ferait passer un dossier de ≥ 5 séances à 0 (erreur `P0001` → l'app recharge le dossier).
+   Restauration : requêtes en bas du fichier SQL.
 > Cause structurelle = blob monolithique. Migration future recommandée : `sessions`/`profile`
 > en colonnes/tables dédiées → écritures ciblées, fin des races de blob.
 
