@@ -125,6 +125,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   // Dédoublonnage des sauvegardes app_state : on mémorise le dernier blob écrit
   // (par profil) pour ne pas réécrire un état identique → ↓ Disk IO.
   const lastSavedJson = useRef<string | null>(null);
+  // Profil dont la lecture en base a réussi : seul profil qu'on a le droit de réécrire.
+  const loadedOkFor = useRef<string | null>(null);
   const lastSavedUserId = useRef<string | null>(null);
   const stateRef = useRef(state);
   const libraryRef = useRef(library);
@@ -162,11 +164,25 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   const loadStateFor = useCallback(
     async (userId: string) => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("app_state")
         .select("data")
         .eq("user_id", userId)
         .maybeSingle();
+      if (error) {
+        // ⚠️ Lecture ratée (réseau, base saturée) : NE PAS afficher un profil vide qu'une
+        // simple retouche réécrirait par-dessus les vraies données (incident Kevin, 12/2026).
+        // On bloque les sauvegardes de ce profil et on relit jusqu'à réussir.
+        console.error("Chargement du profil impossible, nouvel essai programmé", error);
+        loadedOkFor.current = null;
+        setSyncError(true);
+        setActiveUserId(userId);
+        setState(emptyState());
+        setTimeout(() => {
+          if (activeRef.current === userId && loadedOkFor.current !== userId) void loadStateFor(userId);
+        }, 4000);
+        return;
+      }
       const loaded = { ...emptyState(), ...(data?.data ?? {}) };
       // Nouveau compte : le blob app_state est vide, donc `profile.name` aussi.
       // On reprend le nom donné à l'inscription (table profiles) — sinon l'app
@@ -186,6 +202,8 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       // Amorce le baseline : on vient de charger ce blob → ne pas le réécrire tel quel.
       lastSavedJson.current = JSON.stringify(loaded);
       lastSavedUserId.current = userId;
+      loadedOkFor.current = userId;
+      setSyncError(false);
     },
     [supabase],
   );
@@ -321,6 +339,10 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(LOCAL_KEY, JSON.stringify(stateRef.current));
       return;
     }
+
+    // Profil pas (encore) lu correctement : ce qui est en mémoire est un état vide de
+    // secours, l'écrire effacerait les vraies données en base.
+    if (loadedOkFor.current !== userId) return;
 
     // Dédoublonnage : si le blob est identique à la dernière sauvegarde de CE
     // profil, on n'écrit rien → économie de Disk IO (ex. édition annulée, valeur
