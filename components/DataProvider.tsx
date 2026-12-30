@@ -169,11 +169,17 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         .select("data")
         .eq("user_id", userId)
         .maybeSingle();
-      if (error) {
-        // ⚠️ Lecture ratée (réseau, base saturée) : NE PAS afficher un profil vide qu'une
-        // simple retouche réécrirait par-dessus les vraies données (incident Kevin, 12/2026).
+      if (error || !data) {
+        // ⚠️ Lecture ratée : NE PAS afficher un profil vide qu'une simple retouche réécrirait
+        // par-dessus les vraies données (incident Kevin, 12/2026). Deux cas :
+        //  - erreur (réseau, base saturée) ;
+        //  - aucune ligne alors que chaque compte en a une dès l'inscription (trigger
+        //    handle_new_user) : session pas encore revalidée, la RLS masque le dossier.
         // On bloque les sauvegardes de ce profil et on relit jusqu'à réussir.
-        console.error("Chargement du profil impossible, nouvel essai programmé", error);
+        console.error(
+          error ? "Chargement du profil impossible, nouvel essai programmé" : "Dossier introuvable (session pas prête ?), nouvel essai programmé",
+          error,
+        );
         loadedOkFor.current = null;
         setSyncError(true);
         setActiveUserId(userId);
@@ -310,15 +316,24 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       } else {
         // Client : inscription validée = coach affecté (API, bypass RLS coach_client).
         // Fail-closed : en cas d'erreur on affiche l'écran d'attente, qui revérifie toutes les 15 s.
+        let isPaused = false;
         try {
           const res = await fetch("/api/me/has-coach", { cache: "no-store" });
           const access = res.ok ? await res.json() : null;
           setHasCoach(!!access?.hasCoach);
-          setPaused(!!access?.paused);
+          isPaused = !!access?.paused;
+          setPaused(isPaused);
         } catch {
           setHasCoach(false);
         }
-        await loadStateFor(user.id);
+        if (isPaused) {
+          // En pause : la RLS masque volontairement son dossier et seul l'écran « Accès en pause »
+          // s'affiche (il recharge la page à la réactivation). Pas de lecture, sauvegardes bloquées.
+          setActiveUserId(user.id);
+          setState(emptyState());
+        } else {
+          await loadStateFor(user.id);
+        }
       }
       setLoading(false);
     })();

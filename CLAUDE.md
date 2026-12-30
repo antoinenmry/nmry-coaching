@@ -140,7 +140,9 @@ d'un autre sportif). **Trois garde-fous** sont en place — ne pas les retirer :
 + RLS `state_coach_all` resserrée (coach → sportifs affectés) = filet de sécurité en base.
 4. **Lecture ratée = aucune écriture** (incident Kevin Evano, dossier vidé le 23/12/2026, irrécupérable car les
    sauvegardes Supabase ne gardent que 7 jours) : `loadStateFor` ne remplace plus un dossier illisible par un état
-   vide sauvegardable (`loadedOkFor` bloque `pushNow`, relecture toutes les 4 s). `copy-sessions` refuse d'écrire
+   vide sauvegardable (`loadedOkFor` bloque `pushNow`, relecture toutes les 4 s). « Aucune ligne » compte aussi comme
+   lecture ratée : chaque compte a sa ligne `app_state` dès l'inscription (trigger `handle_new_user`), donc une absence
+   signale une session pas encore revalidée (RLS), jamais un nouveau compte. `copy-sessions` refuse d'écrire
    après une lecture ratée.
 5. **Filet en base** (`supabase/app-state-history.sql`) : `app_state_history` garde l'ancienne version de chaque dossier
    (1 par heure et par sportif, 30 jours, fermée au navigateur, effacée avec le compte) ; le trigger `app_state_guard`
